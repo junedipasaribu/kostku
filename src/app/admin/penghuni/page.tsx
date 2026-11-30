@@ -242,7 +242,7 @@ export default function AdminPenghuniPage() {
 
   const openWhatsApp = (phoneNum: string, name: string, roomNo: string) => {
     const text = encodeURIComponent(`Halo Kak ${name} (Kamar ${roomNo}), pengelola Kostku di sini.`);
-    window.open(`https://wa.me/${phoneNum}?text=${text}`, "_blank");
+    window.open(`https://wa.me/${phoneNum.replace(/\D/g, "")}?text=${text}`, "_blank", "noopener,noreferrer");
   };
 
   return (

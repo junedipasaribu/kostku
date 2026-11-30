@@ -223,7 +223,7 @@ export default function AdminTagihanPage() {
       `Jatuh Tempo: ${inv.dueDate}\n\n` +
       `Transfer ke ${building.bankName} ${building.bankAccount} a.n. ${building.bankHolder}.\nTerima kasih.`
     );
-    window.open(`https://wa.me/${inv.tenantPhone}?text=${text}`, "_blank");
+    window.open(`https://wa.me/${inv.tenantPhone.replace(/\D/g, "")}?text=${text}`, "_blank", "noopener,noreferrer");
   };
 
   return (

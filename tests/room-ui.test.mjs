@@ -66,3 +66,14 @@ test("groupByFloor groups ascending", () => {
   ]);
   assert.deepEqual(groups.map((g) => [g.floor, g.rooms.map((r) => r.n)]), [[1, ["b"]], [2, ["a", "c"]]]);
 });
+
+test("nextDueInvoice returns earliest unpaid/overdue invoice of the tenant", () => {
+  const invoices = [
+    { tenantId: "t1", dueDate: "2026-06-05", status: "PAID" },
+    { tenantId: "t1", dueDate: "2026-07-05", status: "UNPAID" },
+    { tenantId: "t1", dueDate: "2026-06-20", status: "OVERDUE" },
+    { tenantId: "t2", dueDate: "2026-01-01", status: "OVERDUE" },
+  ];
+  assert.equal(lib.nextDueInvoice(invoices, "t1").dueDate, "2026-06-20");
+  assert.equal(lib.nextDueInvoice(invoices, "t3"), null);
+});

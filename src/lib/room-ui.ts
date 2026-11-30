@@ -96,3 +96,16 @@ export function groupByFloor<T extends { floor: number }>(rooms: T[]): { floor: 
   for (const room of rooms) map.set(room.floor, [...(map.get(room.floor) ?? []), room]);
   return [...map.entries()].sort((a, b) => a[0] - b[0]).map(([floor, list]) => ({ floor, rooms: list }));
 }
+
+interface DueInvoice {
+  tenantId: string;
+  dueDate: string;
+  status: "UNPAID" | "PENDING_VERIFICATION" | "PAID" | "OVERDUE";
+}
+
+/** Earliest unpaid invoice of a tenant (from data already loaded), or null. */
+export function nextDueInvoice<T extends DueInvoice>(invoices: T[], tenantId: string): T | null {
+  const open = invoices.filter((i) => i.tenantId === tenantId && (i.status === "UNPAID" || i.status === "OVERDUE"));
+  if (open.length === 0) return null;
+  return open.reduce((a, b) => (a.dueDate <= b.dueDate ? a : b));
+}

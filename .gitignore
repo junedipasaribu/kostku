@@ -39,6 +39,12 @@ yarn-error.log*
 .env*
 !.env.example
 
+# Runtime uploads; keep only the empty directory marker in the repository.
+/public/uploads/*
+!/public/uploads/rooms/
+/public/uploads/rooms/*
+!/public/uploads/rooms/.gitkeep
+
 # vercel
 .vercel
 

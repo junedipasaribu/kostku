@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useKost } from "@/lib/kost-context";
+import { ComplaintHistoryDialog } from "@/components/complaints/complaint-history-dialog";
 
 export default function AdminKomplainPage() {
   const { complaints, updateComplaintStatus } = useKost();
@@ -52,6 +53,9 @@ export default function AdminKomplainPage() {
                 </div>
                 <h3 className="text-sm font-medium text-zinc-100">{c.title}</h3>
                 <p className="text-xs text-zinc-400 leading-relaxed">{c.description}</p>
+                <div className="pt-2">
+                  <ComplaintHistoryDialog title={c.title} status={c.status} events={c.events ?? []} detail={`Kamar ${c.roomNumber} · ${c.tenantName}`} />
+                </div>
               </div>
 
               {/* Status Action */}

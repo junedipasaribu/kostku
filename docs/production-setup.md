@@ -23,6 +23,16 @@ Remove-Item Env:KOSTKU_USER_EMAIL, Env:KOSTKU_USER_NAME, Env:KOSTKU_USER_ROLE, E
 
 Kata sandi minimal 12 karakter. Jangan commit `.env` atau masukkan secret ke riwayat perintah.
 
+## Data contoh untuk development
+
+Seed contoh hanya dijalankan secara eksplisit dan idempotent. Data memakai penanda `DEMO`, tidak membuat akun login, dan tidak menimpa record yang sudah ada. Jalankan hanya pada database development atau staging kosong:
+
+```bash
+KOSTKU_SEED_DEMO=YES npm run seed:demo
+```
+
+Seed sengaja menolak `NODE_ENV=production` kecuali ada konfirmasi tambahan. Jangan masukkan data contoh ke database penghuni yang sedang dipakai.
+
 ## Deployment
 
 Workflow [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) membutuhkan GitHub Secrets: `TAILSCALE_AUTHKEY`, `SSH_HOST`, `SSH_USER`, `SSH_KEY`, `SSH_PORT`, dan `DB_PASSWORD`. Gunakan konfigurasi reverse proxy di [`nginx/kostku.conf`](../nginx/kostku.conf) atau [`apache/kostku.conf`](../apache/kostku.conf), lalu aktifkan HTTPS.

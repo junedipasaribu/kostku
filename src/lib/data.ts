@@ -84,6 +84,15 @@ export interface ComplaintData {
   description: string;
   status: "OPEN" | "IN_PROGRESS" | "RESOLVED";
   date: string;
+  events: ComplaintTimelineEvent[];
+}
+
+export interface ComplaintTimelineEvent {
+  id: string;
+  action: string;
+  summary: string;
+  actor: string;
+  createdAt: string;
 }
 
 // Business data is loaded from PostgreSQL. These empty values are only initial UI state.

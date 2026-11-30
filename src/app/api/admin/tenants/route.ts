@@ -2,8 +2,9 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { recordActivity } from "@/lib/activity-log";
 import { getSessionUser, isSameOrigin } from "@/lib/auth";
+import { asJsonRecord, type JsonRecord } from "@/lib/json-record";
 import { prisma } from "@/lib/prisma";
-import { asJsonRecord, readJsonRequest, type JsonRecord } from "@/lib/request-body";
+import { readJsonRequest } from "@/lib/request-body";
 
 export const runtime = "nodejs";
 

@@ -13,6 +13,7 @@ const roomStatuses = ["AVAILABLE", "OCCUPIED", "MAINTENANCE"] as const;
 const expenseCategories = ["Listrik", "Air/PDAM", "WiFi", "Kebersihan & Sampah", "Maintenance & Perbaikan"];
 const invoiceStatuses = ["UNPAID", "PENDING_VERIFICATION", "PAID", "OVERDUE"] as const;
 const complaintStatuses = ["OPEN", "IN_PROGRESS", "RESOLVED"] as const;
+const complaintAuditActions = ["complaint.created", "complaint.status_changed", "complaint.started", "complaint.resolved", "complaint.reopened"];
 type JsonRecord = Record<string, unknown>;
 
 function record(value: unknown): JsonRecord | null {
@@ -42,6 +43,42 @@ function invalid(message = "Data tidak valid") {
   return NextResponse.json({ error: message }, { status: 400 });
 }
 
+function complaintTimeline(
+  logs: Array<{ id: string; action: string; summary: string; actorName: string; actorRole: string; createdAt: Date }>,
+  complaintId: string,
+  createdAt: Date,
+  tenantView: boolean,
+) {
+  const events = logs.map((log) => ({
+    id: log.id,
+    action: log.action,
+    summary: log.summary,
+    actor: tenantView ? (log.actorRole === "TENANT" ? "Anda" : "Pengelola") : `${log.actorName || "Pengguna"} · ${log.actorRole}`,
+    createdAt: log.createdAt.toISOString(),
+  }));
+
+  if (!events.some((event) => event.action === "complaint.created")) {
+    events.push({
+      id: `${complaintId}-created`,
+      action: "complaint.created",
+      summary: "Penghuni mengirim laporan fasilitas.",
+      actor: tenantView ? "Anda" : "Penghuni",
+      createdAt: createdAt.toISOString(),
+    });
+  }
+
+  return events.sort((first, second) => first.createdAt.localeCompare(second.createdAt));
+}
+
+async function complaintLogs(complaintIds: string[]) {
+  if (!complaintIds.length) return [];
+  return prisma.auditLog.findMany({
+    where: { entityType: "complaint", entityId: { in: complaintIds }, action: { in: complaintAuditActions } },
+    select: { id: true, entityId: true, action: true, summary: true, actorName: true, actorRole: true, createdAt: true },
+    orderBy: { createdAt: "asc" },
+  });
+}
+
 export async function GET() {
   const user = await getSessionUser();
   if (!user) return forbidden();
@@ -52,9 +89,18 @@ export async function GET() {
       select: { id: true, title: true, description: true, status: true, createdAt: true },
       orderBy: { createdAt: "desc" },
     });
+    const logs = await complaintLogs(complaints.map((complaint) => complaint.id));
+    const logsByComplaint = new Map<string, typeof logs>();
+    for (const log of logs) {
+      if (!log.entityId) continue;
+      const existing = logsByComplaint.get(log.entityId) ?? [];
+      existing.push(log);
+      logsByComplaint.set(log.entityId, existing);
+    }
     return NextResponse.json({ complaints: complaints.map((complaint) => ({
       ...complaint,
       date: complaint.createdAt.toISOString().slice(0, 10),
+      events: complaintTimeline(logsByComplaint.get(complaint.id) ?? [], complaint.id, complaint.createdAt, true),
     })) }, { headers: { "Cache-Control": "private, no-store" } });
   }
   if (user.role !== "OWNER" && user.role !== "ADMIN") return forbidden();
@@ -72,6 +118,14 @@ export async function GET() {
     prisma.complaint.findMany({ include: { tenant: true, room: true }, orderBy: { createdAt: "desc" } }),
     prisma.buildingConfig.findUnique({ where: { id: "default" } }),
   ]);
+  const logs = await complaintLogs(complaints.map((complaint) => complaint.id));
+  const logsByComplaint = new Map<string, typeof logs>();
+  for (const log of logs) {
+    if (!log.entityId) continue;
+    const existing = logsByComplaint.get(log.entityId) ?? [];
+    existing.push(log);
+    logsByComplaint.set(log.entityId, existing);
+  }
 
   return NextResponse.json({
     rooms: rooms.map((room) => ({
@@ -125,6 +179,7 @@ export async function GET() {
       description: complaint.description,
       status: complaint.status,
       date: complaint.createdAt.toISOString().slice(0, 10),
+      events: complaintTimeline(logsByComplaint.get(complaint.id) ?? [], complaint.id, complaint.createdAt, false),
     })),
     building: building ? {
       name: building.name,
@@ -278,8 +333,17 @@ export async function POST(request: Request) {
         const id = text(data.id, 80);
         const status = data.status;
         if (!id || !complaintStatuses.includes(status as typeof complaintStatuses[number])) return invalid("Status komplain tidak valid");
+        const complaint = await prisma.complaint.findUnique({ where: { id }, select: { status: true } });
+        if (!complaint) return NextResponse.json({ error: "Laporan tidak ditemukan" }, { status: 404 });
+        if (complaint.status === status) return NextResponse.json({ success: true });
+
         await prisma.complaint.update({ where: { id }, data: { status: status as typeof complaintStatuses[number], resolvedAt: status === "RESOLVED" ? new Date() : null } });
-        await recordActivity(user, { action: "complaint.status_changed", entityType: "complaint", entityId: id, summary: `Status komplain diubah menjadi ${String(status).toLowerCase().replace("_", " ")}.` });
+        const event = status === "IN_PROGRESS"
+          ? { action: "complaint.started", summary: "Pengelola mulai mengerjakan laporan ini." }
+          : status === "RESOLVED"
+            ? { action: "complaint.resolved", summary: "Pengelola menyelesaikan laporan ini." }
+            : { action: "complaint.reopened", summary: "Status laporan dikembalikan ke baru." };
+        await recordActivity(user, { ...event, entityType: "complaint", entityId: id });
         return NextResponse.json({ success: true });
       }
       case "building.update": {

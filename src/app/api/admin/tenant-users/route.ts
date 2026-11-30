@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { recordActivity } from "@/lib/activity-log";
 import { getSessionUser, hashPassword, isSameOrigin } from "@/lib/auth";
+import { asJsonRecord } from "@/lib/json-record";
 import { prisma } from "@/lib/prisma";
-import { asJsonRecord, readJsonRequest } from "@/lib/request-body";
+import { readJsonRequest } from "@/lib/request-body";
 
 export const runtime = "nodejs";
 
@@ -189,5 +190,51 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Email tersebut sudah digunakan akun lain." }, { status: 409 });
     }
     return NextResponse.json({ error: "Perubahan akun belum dapat disimpan." }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  if (!isSameOrigin(request)) return NextResponse.json({ error: "Permintaan tidak valid" }, { status: 403 });
+  const currentUser = await getSessionUser();
+  if (!currentUser || (currentUser.role !== "OWNER" && currentUser.role !== "ADMIN")) return unauthorized();
+
+  let body: unknown;
+  try {
+    body = await readJsonRequest(request, 16 * 1024);
+  } catch {
+    return NextResponse.json({ error: "Data tidak valid atau terlalu besar" }, { status: 400 });
+  }
+
+  const bodyRecord = asJsonRecord(body);
+  const tenantId = typeof bodyRecord?.tenantId === "string" ? bodyRecord.tenantId.trim() : "";
+  if (!tenantId) return NextResponse.json({ error: "Penghuni tidak valid." }, { status: 400 });
+
+  const tenant = await prisma.tenant.findUnique({
+    where: { legacyId: tenantId },
+    select: { id: true, userId: true, room: { select: { roomNumber: true } }, user: { select: { id: true, role: true } } },
+  });
+  if (!tenant?.userId || !tenant.user) return NextResponse.json({ error: "Akun penghuni tidak ditemukan." }, { status: 404 });
+  if (tenant.user.role !== "TENANT" || tenant.user.id !== tenant.userId) {
+    return NextResponse.json({ error: "Akun ini tidak dapat dihapus dari pengelolaan akun penghuni." }, { status: 409 });
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const detached = await tx.tenant.updateMany({ where: { id: tenant.id, userId: tenant.userId }, data: { userId: null } });
+      if (!detached.count) throw new Error("ACCOUNT_NOT_FOUND");
+      await tx.user.delete({ where: { id: tenant.userId! } });
+    });
+    await recordActivity(currentUser, {
+      action: "tenant.account_deleted",
+      entityType: "tenant_account",
+      entityId: tenant.userId,
+      summary: `Akun portal penghuni kamar ${tenant.room.roomNumber} dihapus; profil penghuni tetap disimpan.`,
+    });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    if (error instanceof Error && error.message === "ACCOUNT_NOT_FOUND") {
+      return NextResponse.json({ error: "Akun penghuni sudah tidak tersedia." }, { status: 404 });
+    }
+    return NextResponse.json({ error: "Akun belum dapat dihapus. Coba lagi." }, { status: 500 });
   }
 }

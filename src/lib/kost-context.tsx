@@ -259,6 +259,7 @@ export function KostProvider({ children }: { children: React.ReactNode }) {
     try {
       await requestOperation("complaint.status", { id: complaintId, status });
       setComplaints((prev) => prev.map((complaint) => complaint.id === complaintId ? { ...complaint, status } : complaint));
+      await refreshOperations();
     } catch (error) { reportError(error); }
   };
 

@@ -27,6 +27,7 @@ const actionLabels: Record<string, string> = {
   "tenant.saved": "Data penghuni disimpan",
   "tenant.account_created": "Akun penghuni dibuat",
   "tenant.account_updated": "Akun penghuni diperbarui",
+  "tenant.account_deleted": "Akun penghuni dihapus",
   "invoice.created": "Tagihan dibuat",
   "invoice.payment_submitted": "Bukti pembayaran dikirim",
   "invoice.payment_verified": "Pembayaran diverifikasi",

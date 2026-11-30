@@ -29,6 +29,27 @@ export default function AdminPenghuniPage() {
   const [accountError, setAccountError] = useState("");
   const [accountSuccess, setAccountSuccess] = useState("");
   const [isSavingAccount, setIsSavingAccount] = useState(false);
+  const [isDeleteConfirmationOpen, setIsDeleteConfirmationOpen] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [accountToast, setAccountToast] = useState<{ id: number; message: string; leaving: boolean } | null>(null);
+  const toastId = accountToast?.id;
+  const leavingToastId = accountToast?.leaving ? accountToast.id : null;
+
+  useEffect(() => {
+    if (toastId === undefined) return;
+    const timeout = window.setTimeout(() => {
+      setAccountToast((current) => current?.id === toastId ? { ...current, leaving: true } : current);
+    }, 2750);
+    return () => window.clearTimeout(timeout);
+  }, [toastId]);
+
+  useEffect(() => {
+    if (leavingToastId === null || leavingToastId === undefined) return;
+    const timeout = window.setTimeout(() => {
+      setAccountToast((current) => current?.id === leavingToastId ? null : current);
+    }, 250);
+    return () => window.clearTimeout(timeout);
+  }, [leavingToastId]);
 
   useEffect(() => {
     fetch("/api/admin/tenant-users", { cache: "no-store" })
@@ -66,6 +87,7 @@ export default function AdminPenghuniPage() {
     setAccountActive(account?.isActive ?? true);
     setAccountError("");
     setAccountSuccess("");
+    setIsDeleteConfirmationOpen(false);
   };
 
   const openSavedAccount = (account: TenantAccount) => {
@@ -89,6 +111,37 @@ export default function AdminPenghuniPage() {
   const closeAccountDialog = () => {
     setAccountTenant(null);
     setAccountPassword("");
+    setIsDeleteConfirmationOpen(false);
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!accountTenant) return;
+    const account = accountByTenant.get(accountTenant.id);
+    if (!account) return;
+
+    setIsDeletingAccount(true);
+    setAccountError("");
+    try {
+      const response = await fetch("/api/admin/tenant-users", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tenantId: accountTenant.id }),
+      });
+      const payload = await response.json();
+      if (!response.ok) {
+        setAccountError(payload.error ?? "Akun belum dapat dihapus.");
+        setIsDeleteConfirmationOpen(false);
+        return;
+      }
+      setAccounts((current) => current.filter((item) => item.userId !== account.userId));
+      closeAccountDialog();
+      setAccountToast({ id: Date.now(), message: "Akun berhasil dihapus.", leaving: false });
+    } catch {
+      setAccountError("Tidak dapat terhubung ke server. Coba lagi.");
+      setIsDeleteConfirmationOpen(false);
+    } finally {
+      setIsDeletingAccount(false);
+    }
   };
 
   const handleAccountSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -139,11 +192,13 @@ export default function AdminPenghuniPage() {
       }
       if (payload.account) {
         setAccounts((current) => [...current.filter((item) => item.tenantId !== payload.account.tenantId), payload.account]);
+        closeAccountDialog();
+        setAccountToast({ id: Date.now(), message: "Akun berhasil dibuat.", leaving: false });
       } else {
         setAccounts((current) => current.map((item) => item.tenantId === accountTenant.id ? { ...item, email: accountEmail.trim().toLowerCase(), isActive: accountActive } : item));
+        setAccountSuccess("Perubahan akun berhasil disimpan.");
+        setAccountPassword("");
       }
-      setAccountSuccess(account ? "Perubahan akun berhasil disimpan." : "Akun login penghuni berhasil dibuat.");
-      setAccountPassword("");
     } catch {
       setAccountError("Tidak dapat terhubung ke server. Coba lagi.");
     } finally {
@@ -192,6 +247,12 @@ export default function AdminPenghuniPage() {
 
   return (
     <div className="space-y-6">
+      {accountToast && (
+        <div role="status" aria-live="polite" aria-atomic="true" className={`kost-toast fixed right-4 top-4 z-[100] ${accountToast.leaving ? "kost-toast-exit" : "kost-toast-enter"}`}>
+          <span>{accountToast.message}</span>
+          <button type="button" aria-label="Tutup notifikasi" onClick={() => setAccountToast((current) => current ? { ...current, leaving: true } : current)}>×</button>
+        </div>
+      )}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-zinc-800/80">
         <div>
@@ -470,11 +531,28 @@ export default function AdminPenghuniPage() {
               )}
               {accountError && <p role="alert" className="text-rose-300">{accountError}</p>}
               {accountSuccess && <p role="status" className="text-emerald-300">{accountSuccess}</p>}
-              <div className="pt-2 flex justify-end gap-2">
-                <button type="button" onClick={closeAccountDialog} className="px-3 py-1.5 rounded-lg bg-zinc-900 text-zinc-400 hover:text-white">Tutup</button>
-                <button type="submit" disabled={isSavingAccount} className="px-3.5 py-1.5 rounded-lg bg-white text-black font-medium disabled:opacity-60">
-                  {isSavingAccount ? "Menyimpan…" : accountByTenant.has(accountTenant.id) ? "Simpan perubahan" : "Buat akun"}
-                </button>
+              {isDeleteConfirmationOpen && (
+                <div className="rounded-lg border border-rose-800/60 bg-rose-950/30 p-3">
+                  <p className="font-medium text-rose-200">Hapus akun login penghuni ini?</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">Akses portal dan sesi login akan dihapus. Data penghuni, tagihan, serta riwayat transaksi tetap tersimpan.</p>
+                  <div className="mt-3 flex justify-end gap-2">
+                    <button type="button" disabled={isDeletingAccount} onClick={() => setIsDeleteConfirmationOpen(false)} className="px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 hover:bg-zinc-700 disabled:opacity-60">Batal</button>
+                    <button type="button" disabled={isDeletingAccount} onClick={() => void handleDeleteAccount()} className="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-medium hover:bg-rose-500 disabled:opacity-60">{isDeletingAccount ? "Menghapus…" : "Ya, hapus akun"}</button>
+                  </div>
+                </div>
+              )}
+              <div className="pt-2 flex items-center justify-between gap-2">
+                <div>
+                  {accountByTenant.has(accountTenant.id) && !isDeleteConfirmationOpen && (
+                    <button type="button" onClick={() => { setAccountError(""); setIsDeleteConfirmationOpen(true); }} className="px-3 py-1.5 rounded-lg border border-rose-800/70 text-rose-300 hover:bg-rose-950/40">Hapus akun</button>
+                  )}
+                </div>
+                <div className="flex justify-end gap-2">
+                  <button type="button" onClick={closeAccountDialog} className="px-3 py-1.5 rounded-lg bg-zinc-900 text-zinc-400 hover:text-white">Tutup</button>
+                  <button type="submit" disabled={isSavingAccount || isDeletingAccount} className="px-3.5 py-1.5 rounded-lg bg-white text-black font-medium disabled:opacity-60">
+                    {isSavingAccount ? "Menyimpan…" : accountByTenant.has(accountTenant.id) ? "Simpan perubahan" : "Buat akun"}
+                  </button>
+                </div>
               </div>
               {accountByTenant.has(accountTenant.id) && <p className="text-[10px] leading-relaxed text-zinc-500">Menonaktifkan akun atau mengganti kata sandi akan mengeluarkan sesi penghuni yang sedang aktif.</p>}
             </form>

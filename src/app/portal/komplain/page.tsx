@@ -2,11 +2,14 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useKost } from "@/lib/kost-context";
-import type { ComplaintData } from "@/lib/data";
+import type { ComplaintData, ComplaintTimelineEvent } from "@/lib/data";
+import { ComplaintHistoryDialog } from "@/components/complaints/complaint-history-dialog";
+
+type PortalComplaint = Pick<ComplaintData, "id" | "title" | "description" | "status" | "date"> & { events: ComplaintTimelineEvent[] };
 
 export default function TenantComplaintPage() {
   const { addComplaint } = useKost();
-  const [complaints, setComplaints] = useState<Pick<ComplaintData, "id" | "title" | "description" | "status" | "date">[]>([]);
+  const [complaints, setComplaints] = useState<PortalComplaint[]>([]);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(true);
@@ -81,7 +84,10 @@ export default function TenantComplaintPage() {
           <article key={complaint.id} className="kost-card rounded-xl border border-zinc-800/80 bg-zinc-900/30 p-4">
             <div className="flex items-start justify-between gap-3"><h3 className="text-sm font-medium text-white">{complaint.title}</h3><span className="shrink-0 text-[10px] text-amber-300">{statusLabel(complaint.status)}</span></div>
             <p className="mt-2 whitespace-pre-wrap text-xs text-zinc-400">{complaint.description}</p>
-            <p className="mt-3 text-[10px] text-zinc-500">{complaint.date}</p>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[10px] text-zinc-500">Dibuat {complaint.date}</p>
+              <ComplaintHistoryDialog title={complaint.title} status={complaint.status} events={complaint.events ?? []} />
+            </div>
           </article>
         )) : <p className="text-xs text-zinc-500">Belum ada laporan.</p>}
       </div>

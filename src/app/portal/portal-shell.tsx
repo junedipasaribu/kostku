@@ -61,7 +61,7 @@ export default function TenantShell({ children, tenant, building }: { children: 
         <div className="pt-4 border-t border-zinc-800/80 space-y-2">
           <ThemeToggle className="w-full" />
           <BackgroundPicker className="w-full" placement="top" />
-          <a href={building.ownerPhone ? `https://wa.me/${building.ownerPhone}` : undefined} target="_blank" rel="noreferrer" aria-disabled={!building.ownerPhone} className="w-full py-1.5 px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs font-medium flex items-center justify-center gap-1.5">
+          <a href={building.ownerPhone ? `https://wa.me/${building.ownerPhone.replace(/\D/g, "")}` : undefined} target="_blank" rel="noreferrer" aria-disabled={!building.ownerPhone} className="w-full py-1.5 px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs font-medium flex items-center justify-center gap-1.5">
             <Phone className="w-3.5 h-3.5" /><span>WhatsApp Pengelola</span>
           </a>
           <div className="px-3 py-2 rounded-lg bg-zinc-900/40 border border-zinc-800/60 flex items-center justify-between">

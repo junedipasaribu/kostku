@@ -4,6 +4,7 @@ import { getSessionUser, isSameOrigin } from "@/lib/auth";
 import { recordActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { readJsonRequest } from "@/lib/request-body";
+import { safeAssetUrl } from "@/lib/safe-values";
 
 export const runtime = "nodejs";
 
@@ -235,8 +236,9 @@ export async function POST(request: Request) {
         const priceMonthly = positiveAmount(data.priceMonthly);
         const floor = Number(data.floor);
         const facilities = Array.isArray(data.facilities) ? data.facilities.filter((item): item is string => typeof item === "string").slice(0, 40).map((item) => item.trim().slice(0, 80)) : [];
-        const image = text(data.image, 1000);
+        const image = safeAssetUrl(data.image);
         const status = roomStatuses.includes(data.status as typeof roomStatuses[number]) ? data.status as typeof roomStatuses[number] : "AVAILABLE";
+        if (image === null) return invalid("URL foto kamar tidak valid");
         if (!roomNumber || !roomTypes.includes(type) || priceMonthly === null || priceMonthly <= 0 || !Number.isInteger(floor) || floor < 1 || floor > 100) return invalid("Data kamar tidak valid");
         const room = await prisma.room.create({
           data: { roomNumber, type, priceMonthly, floor, size: text(data.size, 80) || null, status, facilities, images: image ? [image] : [] },
@@ -252,7 +254,8 @@ export async function POST(request: Request) {
         const floor = Number(data.floor);
         const status = data.status;
         const facilities = Array.isArray(data.facilities) ? data.facilities.filter((item): item is string => typeof item === "string").slice(0, 40).map((item) => item.trim().slice(0, 80)) : [];
-        const image = text(data.image, 1000);
+        const image = safeAssetUrl(data.image);
+        if (image === null) return invalid("URL foto kamar tidak valid");
         if (!id || !roomNumber || !roomTypes.includes(type) || priceMonthly === null || priceMonthly <= 0 || !Number.isInteger(floor) || floor < 1 || floor > 100 || !roomStatuses.includes(status as typeof roomStatuses[number])) return invalid("Data kamar tidak valid");
         await prisma.room.update({ where: { id }, data: { roomNumber, type, priceMonthly, floor, size: text(data.size, 80) || null, status: status as typeof roomStatuses[number], facilities, images: image ? [image] : [] } });
         await recordActivity(user, { action: "room.updated", entityType: "room", entityId: id, summary: `Data kamar ${roomNumber} diperbarui.` });
@@ -360,6 +363,9 @@ export async function POST(request: Request) {
           rules: Array.isArray(data.rules) ? data.rules.filter((item): item is string => typeof item === "string").slice(0, 30).map((item) => item.trim().slice(0, 300)) : [],
           sharedFacilities: Array.isArray(data.sharedFacilities) ? data.sharedFacilities.filter((item): item is string => typeof item === "string").slice(0, 30).map((item) => item.trim().slice(0, 160)) : [],
         };
+        const qrisUrl = safeAssetUrl(data.qrisUrl);
+        if (qrisUrl === null) return invalid("URL QRIS tidak valid");
+        values.qrisUrl = qrisUrl || null;
         if (!values.name || !values.ownerName) return invalid("Nama kost dan pengelola wajib diisi");
         await prisma.buildingConfig.upsert({ where: { id: "default" }, create: { id: "default", ...values }, update: values });
         await recordActivity(user, { action: "building.updated", entityType: "building_config", entityId: "default", summary: "Pengaturan kost diperbarui." });
@@ -372,7 +378,7 @@ export async function POST(request: Request) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
       return NextResponse.json({ error: action === "invoice.create" ? "Tagihan untuk periode tersebut sudah ada" : "Nomor kamar atau data unik sudah digunakan" }, { status: 409 });
     }
-    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2025") {
+    if (typeof error === "object" && error !== null && "code" in error && (error.code === "P2025" || error.code === "P2003")) {
       return NextResponse.json({ error: "Data tidak ditemukan" }, { status: 404 });
     }
     return NextResponse.json({ error: "Perubahan belum dapat disimpan" }, { status: 500 });

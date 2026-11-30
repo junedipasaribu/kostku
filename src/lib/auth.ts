@@ -40,6 +40,8 @@ function digestToken(token: string) {
 
 export async function createSession(userId: string) {
   const token = randomBytes(32).toString("base64url");
+  // Expired sessions are otherwise never removed; purge them (indexed on expiresAt) at each login.
+  await prisma.session.deleteMany({ where: { expiresAt: { lt: new Date() } } }).catch(() => undefined);
   const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000);
   await prisma.session.create({ data: { tokenHash: digestToken(token), userId, expiresAt } });
   const cookieStore = await cookies();

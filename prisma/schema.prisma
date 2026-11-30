@@ -140,6 +140,8 @@ model Tenant {
 
   invoices         Invoice[]
   complaints       Complaint[]
+
+  @@index([roomId, status])
 }
 
 model Invoice {
@@ -162,6 +164,8 @@ model Invoice {
   updatedAt     DateTime      @updatedAt
 
   @@unique([tenantId, periodMonth, periodYear])
+  @@index([status, dueDate])
+  @@index([roomId])
 }
 
 model Expense {
@@ -188,6 +192,9 @@ model Complaint {
   resolvedAt  DateTime?
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
+
+  @@index([tenantId, createdAt])
+  @@index([roomId])
 }
 
 model AuditLog {

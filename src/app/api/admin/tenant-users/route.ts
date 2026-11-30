@@ -112,6 +112,10 @@ export async function POST(request: Request) {
 
       const existingTenant = await tx.tenant.findUnique({ where: { legacyId }, select: { id: true, userId: true } });
       if (existingTenant?.userId) throw new Error("ACCOUNT_EXISTS");
+      const otherActive = await tx.tenant.count({
+        where: { roomId: roomRecord.id, status: "ACTIVE", ...(existingTenant ? { id: { not: existingTenant.id } } : {}) },
+      });
+      if (otherActive > 0) throw new Error("ROOM_OCCUPIED");
 
       const passwordHash = await hashPassword(password);
       const user = await tx.user.create({
@@ -135,6 +139,9 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof Error && error.message === "ACCOUNT_EXISTS") {
       return NextResponse.json({ error: "Penghuni ini sudah memiliki akun login." }, { status: 409 });
+    }
+    if (error instanceof Error && error.message === "ROOM_OCCUPIED") {
+      return NextResponse.json({ error: "Kamar sudah memiliki penghuni aktif lain." }, { status: 409 });
     }
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
       return NextResponse.json({ error: "Email tersebut sudah digunakan akun lain." }, { status: 409 });

@@ -66,7 +66,7 @@ export default function AdminOverviewPage() {
     const text = encodeURIComponent(
       `Halo Kak ${inv.tenantName} (Kamar ${inv.roomNumber}), ini pengingat tagihan sewa ${building.name} untuk periode ${inv.periodMonth} ${inv.periodYear} sebesar Rp ${inv.amount.toLocaleString("id-ID")}.\n\nPembayaran dapat ditransfer ke ${building.bankName} ${building.bankAccount} a.n. ${building.bankHolder}.\n\nTerima kasih.`
     );
-    window.open(`https://wa.me/${inv.tenantPhone}?text=${text}`, "_blank");
+    window.open(`https://wa.me/${inv.tenantPhone.replace(/\D/g, "")}?text=${text}`, "_blank");
   };
 
   return (
@@ -156,7 +156,7 @@ export default function AdminOverviewPage() {
                     </span>
                   </div>
                   <a
-                    href={`https://wa.me/${t.phone}?text=${encodeURIComponent(`Halo Kak ${t.fullName}, kontrak sewa Kamar ${t.roomNumber} di ${building.name} akan berakhir pada ${t.endDate}. Apakah ingin diperpanjang? Terima kasih.`)}`}
+                    href={`https://wa.me/${t.phone.replace(/\D/g, "")}?text=${encodeURIComponent(`Halo Kak ${t.fullName}, kontrak sewa Kamar ${t.roomNumber} di ${building.name} akan berakhir pada ${t.endDate}. Apakah ingin diperpanjang? Terima kasih.`)}`}
                     target="_blank"
                     rel="noreferrer"
                     className="flex items-center gap-1 px-2 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors"

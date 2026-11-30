@@ -1,0 +1,14 @@
+.git
+.github
+.next
+node_modules
+.env
+.env.*
+!.env.example
+*.pem
+*.tsbuildinfo
+npm-debug.log*
+public/uploads/*
+!public/uploads/rooms/.gitkeep
+docs
+tests

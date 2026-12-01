@@ -63,6 +63,7 @@ model User {
   role         Role      @default(TENANT)
   isActive     Boolean   @default(true)
   preferredTheme      String?
+  // Retained for existing databases; background selection is no longer used by the app.
   preferredBackground String?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt

@@ -139,6 +139,7 @@ export default function AdminLayout({
                   key={item.href}
                   href={item.href}
                   title={item.label}
+                  aria-label={item.href === "/admin/kamar" ? `Kamar & Denah, ${item.badge ?? "0"} kamar tersedia` : undefined}
                   onClick={() => setIsNavigationOpen(false)}
                   className={`flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-2 text-[11px] font-medium transition-colors 2xl:gap-2 2xl:px-3 ${
                     isActive
@@ -150,7 +151,7 @@ export default function AdminLayout({
                   <span className="2xl:hidden">{shortNavLabels[item.href]}</span>
                   <span className="hidden 2xl:inline">{item.label}</span>
                   {item.badge && (
-                    <span className={`min-w-4 rounded-full px-1 text-center text-[9px] font-mono ${isActive ? "bg-white/10 text-white" : "bg-white/10 text-zinc-400"}`}>
+                    <span aria-label={item.href === "/admin/kamar" ? `Jumlah kamar tersedia: ${item.badge}` : `Jumlah pemberitahuan: ${item.badge}`} title={item.href === "/admin/kamar" ? `Kamar tersedia: ${item.badge}` : `Pemberitahuan: ${item.badge}`} className={`min-w-4 rounded-full px-1 text-center text-[9px] font-mono ${isActive ? "bg-white/10 text-white" : "bg-white/10 text-zinc-400"}`}>
                       {item.badge}
                     </span>
                   )}
@@ -185,11 +186,12 @@ export default function AdminLayout({
                     <Link
                       key={item.href}
                       href={item.href}
+                      aria-label={item.href === "/admin/kamar" ? `Kamar & Denah, ${item.badge ?? "0"} kamar tersedia` : undefined}
                       onClick={() => setIsNavigationOpen(false)}
                       className={`flex items-center justify-between rounded-2xl px-3 py-2.5 text-xs font-medium transition-colors ${isActive ? "bg-white/10 text-white" : "text-zinc-300 hover:bg-white/5 hover:text-white"}`}
                     >
                       <span className="flex items-center gap-2.5"><Icon className="h-4 w-4" />{item.label}</span>
-                      {item.badge && <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-zinc-300">{item.badge}</span>}
+                      {item.badge && <span aria-label={item.href === "/admin/kamar" ? `Jumlah kamar tersedia: ${item.badge}` : `Jumlah pemberitahuan: ${item.badge}`} title={item.href === "/admin/kamar" ? `Kamar tersedia: ${item.badge}` : `Pemberitahuan: ${item.badge}`} className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-zinc-300">{item.badge}</span>}
                     </Link>
                   );
                 })}

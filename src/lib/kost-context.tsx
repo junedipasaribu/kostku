@@ -185,7 +185,7 @@ export function KostProvider({ children }: { children: React.ReactNode }) {
     try {
       await requestOperation("room.status", { id: roomId, status });
       setRooms((prev) => prev.map((room) => room.id === roomId ? { ...room, status } : room));
-    } catch (error) { reportError(error); }
+    } catch (error) { reportError(error); throw error; }
   };
 
   const addRoom = async (room: Omit<RoomData, "id">) => {

@@ -19,7 +19,6 @@ import {
   History,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { BackgroundPicker } from "@/components/ui/background-picker";
 
 export default function AdminLayout({
   children,
@@ -162,7 +161,6 @@ export default function AdminLayout({
 
           <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
             <ThemeToggle compact className="rounded-full px-2.5" />
-            <BackgroundPicker compact className="rounded-full" placement="bottom" />
             <button
               type="button"
               aria-label={isNavigationOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}

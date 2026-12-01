@@ -5,52 +5,28 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 type Theme = "dark" | "light";
 type ThemeContextValue = {
   theme: Theme;
-  backgroundColor: string | null;
   toggleTheme: () => void;
-  setBackgroundColor: (color: string) => void;
-  resetBackgroundColor: () => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue>({
   theme: "dark",
-  backgroundColor: null,
   toggleTheme: () => undefined,
-  setBackgroundColor: () => undefined,
-  resetBackgroundColor: () => undefined,
 });
 
-function validBackgroundColor(value: unknown): value is string {
-  return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+function applyDocumentTheme(theme: Theme) {
+  document.documentElement.dataset.theme = theme;
 }
 
-function applyDocumentPreferences(theme: Theme, backgroundColor: string | null) {
-  const root = document.documentElement;
-  root.dataset.theme = theme;
-  if (backgroundColor) {
-    root.dataset.customBackground = "true";
-    root.style.setProperty("--user-background", backgroundColor);
-  } else {
-    delete root.dataset.customBackground;
-    root.style.removeProperty("--user-background");
-  }
-}
-
-function readGuestPreferences(): { theme: Theme; backgroundColor: string | null } {
-  const savedTheme = window.localStorage.getItem("kostku-theme");
-  const savedBackground = window.localStorage.getItem("kostku-background");
-  return {
-    theme: savedTheme === "light" ? "light" : "dark",
-    backgroundColor: validBackgroundColor(savedBackground) ? savedBackground : null,
-  };
+function readGuestTheme(): Theme {
+  return window.localStorage.getItem("kostku-theme") === "light" ? "light" : "dark";
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>("dark");
-  const [backgroundColor, setBackgroundColorState] = useState<string | null>(null);
   const userId = useRef<string | null>(null);
 
   const hydratePreferences = useCallback(async () => {
-    let sessionUser: { id?: string; preferredTheme?: string | null; preferredBackground?: string | null } | null = null;
+    let sessionUser: { id?: string; preferredTheme?: string | null } | null = null;
     try {
       const response = await fetch("/api/auth/session", { cache: "no-store" });
       const payload = await response.json().catch(() => ({}));
@@ -62,24 +38,21 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (sessionUser?.id) {
       userId.current = sessionUser.id;
       const accountTheme = window.localStorage.getItem(`kostku-theme:${sessionUser.id}`);
-      const accountBackground = window.localStorage.getItem(`kostku-background:${sessionUser.id}`);
+      window.localStorage.removeItem("kostku-background");
+      window.localStorage.removeItem(`kostku-background:${sessionUser.id}`);
       const nextTheme: Theme = sessionUser.preferredTheme === "light" || sessionUser.preferredTheme === "dark"
         ? sessionUser.preferredTheme
         : accountTheme === "light" ? "light" : accountTheme === "dark" ? "dark" : "dark";
-      const nextBackground = validBackgroundColor(sessionUser.preferredBackground)
-        ? sessionUser.preferredBackground
-        : validBackgroundColor(accountBackground) ? accountBackground : null;
       setTheme(nextTheme);
-      setBackgroundColorState(nextBackground);
-      applyDocumentPreferences(nextTheme, nextBackground);
+      applyDocumentTheme(nextTheme);
       return;
     }
 
     userId.current = null;
-    const guest = readGuestPreferences();
-    setTheme(guest.theme);
-    setBackgroundColorState(guest.backgroundColor);
-    applyDocumentPreferences(guest.theme, guest.backgroundColor);
+    window.localStorage.removeItem("kostku-background");
+    const guestTheme = readGuestTheme();
+    setTheme(guestTheme);
+    applyDocumentTheme(guestTheme);
   }, []);
 
   useEffect(() => {
@@ -89,45 +62,34 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("kostku:session-changed", handleSessionChanged);
   }, [hydratePreferences]);
 
-  const savePreferences = useCallback((nextTheme: Theme, nextBackground: string | null) => {
+  const saveTheme = useCallback((nextTheme: Theme) => {
     setTheme(nextTheme);
-    setBackgroundColorState(nextBackground);
-    applyDocumentPreferences(nextTheme, nextBackground);
+    applyDocumentTheme(nextTheme);
 
     const activeUserId = userId.current;
     if (activeUserId) {
       const themeKey = `kostku-theme:${activeUserId}`;
-      const backgroundKey = `kostku-background:${activeUserId}`;
       window.localStorage.setItem(themeKey, nextTheme);
-      if (nextBackground) window.localStorage.setItem(backgroundKey, nextBackground);
-      else window.localStorage.removeItem(backgroundKey);
+      window.localStorage.removeItem("kostku-background");
+      window.localStorage.removeItem(`kostku-background:${activeUserId}`);
       void fetch("/api/auth/preferences", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ theme: nextTheme, backgroundColor: nextBackground }),
+        body: JSON.stringify({ theme: nextTheme }),
       }).catch(() => undefined);
       return;
     }
 
     window.localStorage.setItem("kostku-theme", nextTheme);
-    if (nextBackground) window.localStorage.setItem("kostku-background", nextBackground);
-    else window.localStorage.removeItem("kostku-background");
+    window.localStorage.removeItem("kostku-background");
   }, []);
 
   const toggleTheme = useCallback(() => {
-    savePreferences(theme === "dark" ? "light" : "dark", backgroundColor);
-  }, [backgroundColor, savePreferences, theme]);
-
-  const setBackgroundColor = useCallback((color: string) => {
-    if (validBackgroundColor(color)) savePreferences(theme, color);
-  }, [savePreferences, theme]);
-
-  const resetBackgroundColor = useCallback(() => {
-    savePreferences(theme, null);
-  }, [savePreferences, theme]);
+    saveTheme(theme === "dark" ? "light" : "dark");
+  }, [saveTheme, theme]);
 
   return (
-    <ThemeContext.Provider value={{ theme, backgroundColor, toggleTheme, setBackgroundColor, resetBackgroundColor }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme }}>
       {children}
     </ThemeContext.Provider>
   );

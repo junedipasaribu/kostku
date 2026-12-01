@@ -11,7 +11,6 @@ export async function GET() {
       role: user.role,
       tenantId: user.tenantId,
       preferredTheme: user.preferredTheme,
-      preferredBackground: user.preferredBackground,
     },
   }, { headers: { "Cache-Control": "private, no-store" } });
 }

@@ -21,24 +21,18 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Preferensi tidak valid" }, { status: 400 });
   }
   const input = body as Record<string, unknown>;
-  const update: { preferredTheme?: string; preferredBackground?: string | null } = {};
+  const update: { preferredTheme?: string } = {};
 
   if ("theme" in input) {
     if (input.theme !== "dark" && input.theme !== "light") return NextResponse.json({ error: "Tema tidak valid" }, { status: 400 });
     update.preferredTheme = input.theme;
-  }
-  if ("backgroundColor" in input) {
-    if (input.backgroundColor !== null && (typeof input.backgroundColor !== "string" || !/^#[0-9a-f]{6}$/i.test(input.backgroundColor))) {
-      return NextResponse.json({ error: "Warna latar tidak valid" }, { status: 400 });
-    }
-    update.preferredBackground = input.backgroundColor as string | null;
   }
   if (Object.keys(update).length === 0) return NextResponse.json({ error: "Tidak ada preferensi untuk disimpan" }, { status: 400 });
 
   const preferences = await prisma.user.update({
     where: { id: user.id },
     data: update,
-    select: { preferredTheme: true, preferredBackground: true },
+    select: { preferredTheme: true },
   });
   return NextResponse.json(preferences, { headers: { "Cache-Control": "private, no-store" } });
 }

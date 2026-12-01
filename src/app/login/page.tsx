@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { BackgroundPicker } from "@/components/ui/background-picker";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -44,7 +43,6 @@ export default function LoginPage() {
       <div className="relative text-center mb-8">
         <div className="absolute right-0 top-0 flex translate-x-1/2 gap-2 sm:translate-x-full">
           <ThemeToggle />
-          <BackgroundPicker compact />
         </div>
         <Link href="/" className="inline-flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-white text-black flex items-center justify-center font-bold text-sm">K</div>

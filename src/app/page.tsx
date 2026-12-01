@@ -28,7 +28,6 @@ import {
   X,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { BackgroundPicker } from "@/components/ui/background-picker";
 
 export default function Home() {
   const [site, setSite] = useState<{ building: Pick<BuildingInfo, "name" | "tagline" | "address" | "ownerPhone" | "rules" | "sharedFacilities"> | null; rooms: RoomData[] }>({ building: null, rooms: [] });
@@ -85,7 +84,6 @@ export default function Home() {
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <ThemeToggle compact className="rounded-full px-2.5 sm:px-3" />
-            <BackgroundPicker compact className="rounded-full" />
             <Link
               href="/login"
               aria-label="Login"

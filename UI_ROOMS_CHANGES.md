@@ -37,17 +37,20 @@ Test regresi untuk label status, okupansi dari penghuni aktif, saran pembulatan,
 | `npm run lint` | Exit 1 dengan **2 error** di `src/app/admin/aktivitas/page.tsx:72` dan `src/components/ui/theme-provider.tsx:87`; keduanya di luar file perubahan dan sesuai baseline yang diberikan (2 error). Tidak ada error lint di file yang diubah. Ada 24 warning, lebih sedikit dari baseline sekitar 31. |
 | `npm run build -- --webpack` dengan `DATABASE_URL` dummy | Lulus, exit 0. Next.js mengompilasi, memeriksa TypeScript, dan menyelesaikan tahap static generation 16/16; route table tetap menandai halaman admin sebagai dinamis. Webpack di sandbox mendapat `EPERM` saat menulis `.next`; pengulangan di luar sandbox berhasil. |
 | `npm run build` dengan `DATABASE_URL` dummy | Gagal, exit 1. Turbopack gagal dua kali (di dalam dan di luar sandbox) saat membuat proses anak PostCSS untuk `src/app/globals.css` (`node process exited before we could connect to it with exit code: 0`). Perintah Webpack di atas berhasil mengompilasi kode dan menyelesaikan build. `DATABASE_URL` dipasang dari shell dengan nilai dummy dan tidak ada migrasi. Banner standar Next.js menyebut `.env`; isinya tidak dibuka atau dicetak. |
-| Runtime/visual admin, kedua tema, browser console dan CSP | **TIDAK DILAKUKAN.** Halaman admin bersifat dinamis dan memerlukan sesi login serta data. Tidak tersedia sesi admin/database uji yang sah dalam verifikasi ini; build hanya membuktikan kompilasi dan prerender, bukan render halaman Kamar setelah login. |
+| Runtime/visual admin dan interaksi | Lulus pada server development lokal dengan PostgreSQL uji terisolasi, skema disiapkan pada database sementara, empat kamar DEMO, dan akun admin sementara. Halaman `/admin/kamar` menampilkan data setelah fetch. Tema gelap dan terang terbaca; Denah mengelompokkan kamar per lantai; urutan harga benar; input Rp1.500.001 menampilkan saran Rp1.500.000. Konfirmasi status tanpa penghuni tampil, lalu aksi **Urungkan** mengembalikan DEMO-103 ke Tersedia. Dialog hapus menyebut DEMO-103 dan berhasil dibatalkan tanpa menghapus kamar. Console browser tidak menunjukkan error/warning. |
+| Runtime mobile dan CSP | Pada viewport override 390×844, lebar CSS efektif browser 468px; menu hamburger menampilkan delapan tautan navigasi dan seluruh kontrol kamar tetap bisa diakses. Tidak terlihat overflow horizontal bermakna; pengukuran DOM menunjukkan selisih 1px pada lebar body (pembulatan). Tidak ada pelanggaran CSP di console lokal. Header CSP produksi dan permintaan gambar eksternal tidak diuji terhadap domain live. |
 
-## Uji manual yang perlu dilakukan di browser
+## Uji lanjutan pada lingkungan produksi
 
-1. Login ke admin, buka **Kamar & Denah**, lalu periksa ringkasan, filter lantai 1–4/status, dan konsistensi label Tersedia/Terisi/Perbaikan.
-2. Di tema gelap dan terang, periksa kontras teks, badge warna+ikon, placeholder foto, harga, dan saran pembulatan pada tambah/edit.
-3. Ubah status kamar melalui kartu dan formulir edit; cek konfirmasi kamar tanpa penghuni aktif, toast **Urungkan**, dan hasil status setelah diurungkan.
-4. Buka menu ⋯ pada beberapa kartu, cek dialog hapus menyebut nomor kamar, dan pastikan kamar Terisi tetap mengikuti aturan lama.
-5. Coba tampilan Denah, urutan nomor/harga/status, klik kotak kamar untuk edit, serta cek data jatuh tempo saat invoice tersedia/tidak tersedia.
-6. Uji keyboard (Tab, Enter, Space, fokus terlihat) dan layar mobile sempit: ukuran target tombol, menu hamburger, serta scroll daftar navigasi.
-7. Periksa browser console dan tab Network untuk error render, gambar, serta pelanggaran Content Security Policy pada kedua tema.
+Runtime lokal di atas memakai data DEMO dan bukan database produksi. Lakukan pemeriksaan berikut pada deployment setelah perubahan dirilis:
+
+1. Periksa filter lantai/status, tombol edit, log perbaikan, dan tautan tambah penghuni dengan data operasional.
+2. Periksa foto yang berasal dari URL produksi yang lolos `safeAssetUrl`, termasuk respons gambar gagal, di tab Network.
+3. Periksa console dan Network untuk header/pelanggaran Content Security Policy pada kedua tema; CSP produksi/domain gambar tidak dapat disimpulkan dari server development lokal.
+4. Uji keyboard dan perangkat mobile fisik, termasuk ukuran target sentuh dan menu hamburger.
+5. Pantau waktu tampil data awal pada login nyata secara terpisah. Pengujian ini tidak mengukur atau mendiagnosis kelambatan database produksi.
+
+Container PostgreSQL sementara dihentikan setelah verifikasi; proses server lokal juga dihentikan. Tidak ada perubahan atau migrasi ke database produksi, push, maupun deploy.
 
 ## Kelompok commit
 
